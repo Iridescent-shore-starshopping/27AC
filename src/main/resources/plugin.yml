@@ -4,3 +4,7 @@ main: ac27.core.AntiCheatPlugin
 api-version: '${minecraftVersion}'
 description: Community-built anticheat. Every check is written by a contributor.
 depend: [packetevents]
+permissions:
+  27ac.alerts:
+    description: See cheat alerts in chat.
+    default: op

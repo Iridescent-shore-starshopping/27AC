@@ -49,8 +49,18 @@ tasks {
         useJUnitPlatform()
     }
 
+    // Gives a new test server our settings, and never overwrites existing ones.
+    val prepareTestServer = register<Copy>("prepareTestServer") {
+        val existing = layout.projectDirectory.file("run/server.properties").asFile
+        from("dev/server.properties")
+        into("run")
+        onlyIf("run/server.properties doesn't exist yet") { !existing.exists() }
+        doNotTrackState("the running server keeps files in run/ locked")
+    }
+
     // Local test server with 27AC and PacketEvents installed. Files go in run/.
     runServer {
+        dependsOn(prepareTestServer)
         minecraftVersion(minecraftVersion)
         build(paperBuild.toInt())
         downloadPlugins {
