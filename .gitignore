@@ -1,0 +1,21 @@
+# Build output
+.gradle/
+build/
+out/
+bin/
+
+# Local test server: worlds, logs, player names and IPs. Never commit.
+run/
+
+# Editors and tools
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.claude/
+hs_err_pid*.log
+
+# Secrets
+.env

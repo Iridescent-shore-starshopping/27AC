@@ -1,0 +1,6 @@
+name: 27AC
+version: '${version}'
+main: ac27.core.AntiCheatPlugin
+api-version: '${minecraftVersion}'
+description: Community-built anticheat. Every check is written by a contributor.
+depend: [packetevents]
