@@ -5,6 +5,7 @@ import com.github.retrooper.packetevents.event.SimplePacketListenerAbstract;
 import com.github.retrooper.packetevents.event.simple.PacketPlayReceiveEvent;
 import com.github.retrooper.packetevents.event.simple.PacketPlaySendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientTeleportConfirm;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityVelocity;
@@ -51,14 +52,20 @@ final class PacketTranslator extends SimplePacketListenerAbstract {
             return;
         }
         if (event.getPacketType() == PacketType.Play.Server.ENTITY_VELOCITY) {
-            if (new WrapperPlayServerEntityVelocity(event).getEntityId() == event.getUser().getEntityId()) {
-                inbox.launched();
+            var packet = new WrapperPlayServerEntityVelocity(event);
+            if (packet.getEntityId() == event.getUser().getEntityId()) {
+                inbox.knockedBack(knockback(packet.getVelocity(), false));
             }
         } else if (event.getPacketType() == PacketType.Play.Server.EXPLOSION) {
-            if (new WrapperPlayServerExplosion(event).getKnockback() != null) {
-                inbox.launched();
+            var push = new WrapperPlayServerExplosion(event).getKnockback();
+            if (push != null) {
+                inbox.knockedBack(knockback(push, true));
             }
         }
+    }
+
+    private static Knockback knockback(Vector3d speed, boolean addsToCurrentSpeed) {
+        return new Knockback(speed.getX(), speed.getY(), speed.getZ(), addsToCurrentSpeed);
     }
 
     private PacketInbox inboxOf(UUID player) {

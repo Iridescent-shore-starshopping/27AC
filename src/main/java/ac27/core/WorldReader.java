@@ -1,5 +1,6 @@
 package ac27.core;
 
+import java.util.EnumSet;
 import java.util.Set;
 import org.bukkit.Fluid;
 import org.bukkit.GameMode;
@@ -19,36 +20,44 @@ import org.bukkit.util.BoundingBox;
 final class WorldReader {
 
     private static final double HALF_WIDTH = 0.3;
-    private static final double HEIGHT = 1.8;
-    private static final double SUPPORT_DEPTH = 0.55;
+    private static final double GROUND_DEPTH = 0.55;
+    private static final double WALL_DISTANCE = 0.05;
+    /** How deep the body must be in a block, so that touching it doesn't count. */
+    private static final double INSIDE_DEPTH = 0.05;
 
-    private static final Set<Material> SLOWS_FALLING = Set.of(
+    private static final Set<Material> STICKY = Set.of(
             Material.COBWEB, Material.POWDER_SNOW, Material.HONEY_BLOCK, Material.SWEET_BERRY_BUSH);
 
     private WorldReader() {
     }
 
-    static Surroundings surroundings(Player player, Position feet) {
+    static Snapshot snapshot(Player player, Position feet) {
+        return new Snapshot(surroundings(player, feet), movement(player), exemptionCauses(player));
+    }
+
+    private static Surroundings surroundings(Player player, Position feet) {
         World world = player.getWorld();
-        if (!world.isChunkLoaded((int) Math.floor(feet.x()) >> 4, (int) Math.floor(feet.z()) >> 4)) {
-            // The client can't fall into a chunk it doesn't have, so give it the benefit of the doubt.
-            return new Surroundings(true, false, false);
+        if (!world.isChunkLoaded(floor(feet.x()) >> 4, floor(feet.z()) >> 4)) {
+            return Surroundings.of(Contact.UNLOADED_CHUNK);
         }
 
         var body = new BoundingBox(
                 feet.x() - HALF_WIDTH, feet.y(), feet.z() - HALF_WIDTH,
-                feet.x() + HALF_WIDTH, feet.y() + HEIGHT, feet.z() + HALF_WIDTH);
+                feet.x() + HALF_WIDTH, feet.y() + player.getHeight(), feet.z() + HALF_WIDTH);
         var below = new BoundingBox(
-                body.getMinX(), feet.y() - SUPPORT_DEPTH, body.getMinZ(),
+                body.getMinX(), feet.y() - GROUND_DEPTH, body.getMinZ(),
                 body.getMaxX(), feet.y() + 0.01, body.getMaxZ());
+        var core = body.clone().expand(-INSIDE_DEPTH);
+        // Starts above the feet, so the floor and low steps don't count as walls.
+        var sides = new BoundingBox(
+                body.getMinX() - WALL_DISTANCE, feet.y() + 0.1, body.getMinZ() - WALL_DISTANCE,
+                body.getMaxX() + WALL_DISTANCE, body.getMaxY() - 0.1, body.getMaxZ() + WALL_DISTANCE);
 
-        boolean support = false;
-        boolean bouncy = false;
-        boolean slowsFalling = false;
-        // Start one block lower, because fences and walls are taller than their own block.
+        var contacts = EnumSet.noneOf(Contact.class);
+        // Starts one block lower, because fences and walls are taller than their own block.
         for (int y = floor(below.getMinY()) - 1; y <= floor(body.getMaxY()); y++) {
-            for (int x = floor(body.getMinX()); x <= floor(body.getMaxX()); x++) {
-                for (int z = floor(body.getMinZ()); z <= floor(body.getMaxZ()); z++) {
+            for (int x = floor(sides.getMinX()); x <= floor(sides.getMaxX()); x++) {
+                for (int z = floor(sides.getMinZ()); z <= floor(sides.getMaxZ()); z++) {
                     if (!world.isChunkLoaded(x >> 4, z >> 4)) {
                         continue;
                     }
@@ -57,70 +66,118 @@ final class WorldReader {
                     if (type.isAir()) {
                         continue;
                     }
-                    if (supports(block, below)) {
-                        support = true;
-                        bouncy |= type == Material.SLIME_BLOCK || Tag.BEDS.isTagged(type);
-                    }
-                    if (y >= floor(below.getMinY())) {
-                        slowsFalling |= SLOWS_FALLING.contains(type)
-                                || Tag.CLIMBABLE.isTagged(type)
-                                || hasFluid(world, block);
-                    }
+                    addSolidContacts(contacts, block, type, below, core, sides);
+                    addSoftContacts(contacts, block, type, below, body);
                 }
             }
         }
-        if (!support) {
-            support = !world.getNearbyEntities(below, entity -> entity != player
-                    && (entity instanceof Boat || entity instanceof Shulker || entity instanceof HappyGhast))
-                    .isEmpty();
+        if (standsOnEntity(player, below)) {
+            contacts.add(Contact.GROUND);
         }
-        return new Surroundings(support, slowsFalling, bouncy);
+        return new Surroundings(contacts);
     }
 
-    /** Names whatever changes this player's physics right now, or returns null. */
-    static String alteredPhysics(Player player) {
+    private static void addSolidContacts(Set<Contact> contacts, Block block, Material type,
+            BoundingBox below, BoundingBox core, BoundingBox sides) {
+        for (BoundingBox part : block.getCollisionShape().getBoundingBoxes()) {
+            part.shift(block.getX(), block.getY(), block.getZ());
+            if (part.overlaps(below)) {
+                contacts.add(Contact.GROUND);
+                if (Tag.ICE.isTagged(type)) {
+                    contacts.add(Contact.ICE);
+                }
+                if (type == Material.SLIME_BLOCK || Tag.BEDS.isTagged(type)) {
+                    contacts.add(Contact.BOUNCY);
+                }
+            }
+            if (part.overlaps(core)) {
+                contacts.add(Contact.INSIDE_BLOCK);
+            } else if (part.overlaps(sides)) {
+                contacts.add(Contact.WALL);
+            }
+        }
+    }
+
+    private static void addSoftContacts(Set<Contact> contacts, Block block, Material type,
+            BoundingBox below, BoundingBox body) {
+        var cube = BoundingBox.of(block);
+        boolean touchesBody = cube.overlaps(body);
+        boolean touchesBelow = cube.overlaps(below);
+        if (!touchesBody && !touchesBelow) {
+            return;
+        }
+        if (STICKY.contains(type)) {
+            contacts.add(Contact.STICKY);
+        }
+        if (Tag.CLIMBABLE.isTagged(type)) {
+            contacts.add(Contact.CLIMBABLE);
+        }
+        if (!block.getWorld().getFluidData(block.getLocation()).getFluidType().equals(Fluid.EMPTY)) {
+            contacts.add(touchesBody ? Contact.LIQUID : Contact.LIQUID_BELOW);
+        }
+    }
+
+    private static boolean standsOnEntity(Player player, BoundingBox below) {
+        return !player.getWorld().getNearbyEntities(below, entity ->
+                entity instanceof Boat || entity instanceof Shulker || entity instanceof HappyGhast).isEmpty();
+    }
+
+    private static Movement movement(Player player) {
+        return new Movement(
+                player.isSprinting(), player.isSneaking(), player.isSwimming(), player.isGliding(),
+                player.isHandRaised(),
+                attribute(player, Attribute.MOVEMENT_SPEED, 0.1),
+                attribute(player, Attribute.STEP_HEIGHT, 0.6),
+                player.getPing());
+    }
+
+    private static Set<Exemption> exemptionCauses(Player player) {
+        var causes = EnumSet.noneOf(Exemption.class);
         if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR
                 || player.getAllowFlight()) {
-            return "allowed to fly";
+            causes.add(Exemption.FLIGHT_ALLOWED);
         }
         if (player.isDead() || player.isSleeping()) {
-            return "dead or asleep";
+            causes.add(Exemption.INACTIVE);
         }
         if (player.isInsideVehicle()) {
-            return "in a vehicle";
+            causes.add(Exemption.VEHICLE);
         }
         if (player.isGliding() || player.isRiptiding()) {
-            return "elytra or riptide";
+            causes.add(Exemption.GLIDING);
         }
-        if (player.hasPotionEffect(PotionEffectType.LEVITATION)
-                || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)
-                || player.hasPotionEffect(PotionEffectType.JUMP_BOOST)) {
-            return "potion effect";
+        if (hasAnyEffect(player, PotionEffectType.LEVITATION, PotionEffectType.SLOW_FALLING,
+                PotionEffectType.JUMP_BOOST)) {
+            causes.add(Exemption.FALL_EFFECT);
+        }
+        if (hasAnyEffect(player, PotionEffectType.SPEED, PotionEffectType.SLOWNESS,
+                PotionEffectType.DOLPHINS_GRACE)) {
+            causes.add(Exemption.SPEED_EFFECT);
         }
         if (isChanged(player, Attribute.GRAVITY, 0.08)
                 || isChanged(player, Attribute.JUMP_STRENGTH, 0.42)
                 || isChanged(player, Attribute.SCALE, 1)) {
-            return "changed attribute";
+            causes.add(Exemption.ATTRIBUTE);
         }
-        return null;
+        return causes;
     }
 
-    private static boolean isChanged(Player player, Attribute attribute, double normal) {
-        var instance = player.getAttribute(attribute);
-        return instance != null && Math.abs(instance.getValue() - normal) > 1e-4;
-    }
-
-    private static boolean supports(Block block, BoundingBox below) {
-        for (BoundingBox part : block.getCollisionShape().getBoundingBoxes()) {
-            if (part.shift(block.getX(), block.getY(), block.getZ()).overlaps(below)) {
+    private static boolean hasAnyEffect(Player player, PotionEffectType... effects) {
+        for (PotionEffectType effect : effects) {
+            if (player.hasPotionEffect(effect)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static boolean hasFluid(World world, Block block) {
-        return !world.getFluidData(block.getLocation()).getFluidType().equals(Fluid.EMPTY);
+    private static boolean isChanged(Player player, Attribute attribute, double normal) {
+        return Math.abs(attribute(player, attribute, normal) - normal) > 1e-4;
+    }
+
+    private static double attribute(Player player, Attribute attribute, double fallback) {
+        var instance = player.getAttribute(attribute);
+        return instance == null ? fallback : instance.getValue();
     }
 
     private static int floor(double value) {

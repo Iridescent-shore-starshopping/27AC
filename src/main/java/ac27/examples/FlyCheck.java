@@ -1,7 +1,10 @@
 package ac27.examples;
 
 import ac27.core.Check;
+import ac27.core.CheckInfo;
 import ac27.core.ClientTick;
+import ac27.core.Contact;
+import ac27.core.Exemption;
 import ac27.core.PlayerData;
 import ac27.core.PlayerEvent;
 import ac27.core.Verdict;
@@ -23,6 +26,7 @@ import java.util.Locale;
  *   <li>flying right after being hit or launched
  * </ul>
  */
+@CheckInfo(name = "fly", author = "27AC")
 public final class FlyCheck implements Check {
 
     /** One second. */
@@ -33,17 +37,14 @@ public final class FlyCheck implements Check {
     private final ArrayDeque<Double> heights = new ArrayDeque<>();
 
     @Override
-    public String name() {
-        return "fly";
-    }
-
-    @Override
     public Verdict onEvent(PlayerEvent event, PlayerData player) {
         if (!(event instanceof ClientTick tick)) {
             return Verdict.ok();
         }
-        var around = player.surroundings();
-        if (around.support() || around.slowsFalling() || player.movementExemption().isPresent()) {
+        // Ice, lag and Speed potions don't change how fast anyone falls per client tick.
+        if (player.isExemptIgnoring(Exemption.ICE, Exemption.LAG, Exemption.SPEED_EFFECT)
+                || player.surroundings().hasAny(Contact.GROUND, Contact.LIQUID, Contact.LIQUID_BELOW,
+                        Contact.CLIMBABLE, Contact.STICKY)) {
             heights.clear();
             return Verdict.ok();
         }

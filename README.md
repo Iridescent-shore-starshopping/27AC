@@ -4,6 +4,8 @@ A community-built anticheat plugin for Paper servers. The checks are written by 
 
 > **Status: early.** One crude demo check works: [`fly`](src/main/java/ac27/examples/FlyCheck.java) alerts staff when a player hovers or rises for no reason. The recorder and replay tests in the diagram aren't built yet.
 
+**Want your name on a check?** [10 movement checks are open](docs/OPEN_CHECKS.md).
+
 ```mermaid
 flowchart LR
     client --> packets --> PacketEvents --> events[normalized events] --> checks --> flag --> alert[staff alert]

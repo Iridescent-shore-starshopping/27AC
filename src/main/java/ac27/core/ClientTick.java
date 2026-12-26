@@ -8,6 +8,7 @@ package ac27.core;
  *
  * @param position where the client says the player's feet are
  * @param claimsOnGround what the client says, which a cheat can fake
+ * @param receivedAtMillis when the server got it, on a clock that only makes sense for differences
  */
-public record ClientTick(Position position, boolean claimsOnGround) implements PlayerEvent {
+public record ClientTick(Position position, boolean claimsOnGround, long receivedAtMillis) implements PlayerEvent {
 }

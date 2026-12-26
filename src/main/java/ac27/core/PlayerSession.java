@@ -1,38 +1,70 @@
 package ac27.core;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
 
 /** Runs every check for one player. Knows nothing about the server, so tests can drive it. */
 public final class PlayerSession {
 
+    /** A longer silence between two client ticks counts as lag. */
+    static final long LAG_MILLIS = 250;
+
     /** A flag together with the check that raised it. */
-    public record Result(Check check, Verdict.Flag flag) {
+    public record Result(CheckType check, Verdict.Flag flag) {
     }
 
     private final PlayerData data = new PlayerData();
     private final MovementExemptions exemptions = new MovementExemptions();
-    private final List<Check> checks;
+    private final Map<CheckType, Check> checks = new LinkedHashMap<>();
+    private final BiConsumer<CheckType, RuntimeException> onCrash;
 
-    public PlayerSession(List<Check> checks) {
-        this.checks = List.copyOf(checks);
+    /** @param onCrash told when a check throws; that check then stops running for this player */
+    public PlayerSession(List<CheckType> types, BiConsumer<CheckType, RuntimeException> onCrash) {
+        types.forEach(type -> checks.put(type, type.create()));
+        this.onCrash = onCrash;
+        teleported();
     }
 
-    public void grace() {
-        exemptions.grace();
+    /** The player joined, teleported or respawned. */
+    public void teleported() {
+        exemptions.start(Exemption.TELEPORT);
+        data.forgetHistory();
     }
 
-    public void launch() {
-        exemptions.launch();
+    /** The server itself stalled. */
+    public void serverLagged() {
+        exemptions.start(Exemption.LAG);
     }
 
-    /** @param altered an effect or state that changes physics right now, or null */
-    public List<Result> handle(ClientTick tick, Surroundings surroundings, String altered) {
-        data.update(surroundings, exemptions.tick(surroundings, altered));
+    public List<Result> onTick(ClientTick tick, Snapshot snapshot) {
+        var causes = EnumSet.noneOf(Exemption.class);
+        causes.addAll(snapshot.exemptionCauses());
+        data.ticksAgo(0)
+                .filter(last -> tick.receivedAtMillis() - last.receivedAtMillis() > LAG_MILLIS)
+                .ifPresent(last -> causes.add(Exemption.LAG));
+        data.tick(tick, snapshot, exemptions.tick(snapshot.surroundings(), causes));
+        return runChecks(tick);
+    }
+
+    public List<Result> onKnockback(Knockback knockback) {
+        exemptions.start(Exemption.LAUNCH);
+        return runChecks(knockback);
+    }
+
+    private List<Result> runChecks(PlayerEvent event) {
         var results = new ArrayList<Result>();
-        for (Check check : checks) {
-            if (check.onEvent(tick, data) instanceof Verdict.Flag flag) {
-                results.add(new Result(check, flag));
+        for (var entry : List.copyOf(checks.entrySet())) {
+            try {
+                if (entry.getValue().onEvent(event, data) instanceof Verdict.Flag flag) {
+                    results.add(new Result(entry.getKey(), flag));
+                }
+            } catch (RuntimeException e) {
+                checks.remove(entry.getKey());
+                onCrash.accept(entry.getKey(), e);
             }
         }
         return results;

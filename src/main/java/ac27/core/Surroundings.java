@@ -1,11 +1,25 @@
 package ac27.core;
 
-/**
- * What the server's world looks like around a player.
- *
- * @param support something to stand on is at most half a block below the feet
- * @param slowsFalling the player touches a liquid, a ladder, a cobweb or similar
- * @param bouncy the support is a slime block or a bed
- */
-public record Surroundings(boolean support, boolean slowsFalling, boolean bouncy) {
+import java.util.Set;
+
+/** What the server's world looks like around a player. */
+public record Surroundings(Set<Contact> contacts) {
+
+    public Surroundings {
+        contacts = Set.copyOf(contacts);
+    }
+
+    public static Surroundings of(Contact... contacts) {
+        return new Surroundings(Set.of(contacts));
+    }
+
+    /** True if at least one of these is present. */
+    public boolean hasAny(Contact... wanted) {
+        for (Contact contact : wanted) {
+            if (contacts.contains(contact)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

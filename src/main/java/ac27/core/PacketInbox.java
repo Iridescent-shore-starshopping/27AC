@@ -2,10 +2,9 @@ package ac27.core;
 
 import java.util.Queue;
 import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Hands one player's packets from the network thread to the main thread, where the world can be
+ * Hands one player's events from the network thread to the main thread, where the world can be
  * read safely.
  */
 final class PacketInbox {
@@ -13,8 +12,7 @@ final class PacketInbox {
     /** Twenty seconds of ticks. The limit stops a flood of packets from using up memory. */
     private static final int CAPACITY = 400;
 
-    private final Queue<ClientTick> ticks = new ArrayBlockingQueue<>(CAPACITY);
-    private final AtomicBoolean launched = new AtomicBoolean();
+    private final Queue<PlayerEvent> events = new ArrayBlockingQueue<>(CAPACITY);
     private volatile Position position;
     private volatile boolean claimsOnGround;
 
@@ -33,20 +31,15 @@ final class PacketInbox {
     }
 
     void tickEnded() {
-        ticks.offer(new ClientTick(position, claimsOnGround));
+        events.offer(new ClientTick(position, claimsOnGround, System.nanoTime() / 1_000_000));
     }
 
-    void launched() {
-        launched.set(true);
+    void knockedBack(Knockback knockback) {
+        events.offer(knockback);
     }
 
-    /** Returns true once after each launch. */
-    boolean takeLaunch() {
-        return launched.getAndSet(false);
-    }
-
-    /** Returns the next waiting tick, or null. */
-    ClientTick poll() {
-        return ticks.poll();
+    /** Returns the next waiting event, or null. */
+    PlayerEvent poll() {
+        return events.poll();
     }
 }
