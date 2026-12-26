@@ -1,6 +1,0 @@
-// No rendering dependencies here: core must stay headless.
-processResources {
-    from(rootProject.file('levels')) {
-        into 'levels'
-    }
-}

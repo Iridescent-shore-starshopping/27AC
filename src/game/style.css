@@ -1,0 +1,212 @@
+:root {
+  --panel: rgb(0 0 0 / 60%);
+  --red: #d63a3a;
+  --green: #21834a;
+  color: white;
+  font: 18px/1.4 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #87b8e0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+}
+
+#crosshair {
+  position: absolute;
+  inset: 0;
+  width: 6px;
+  height: 6px;
+  margin: auto;
+  border-radius: 50%;
+  background: white;
+}
+
+#run,
+#checks {
+  position: absolute;
+  top: 16px;
+}
+
+#run {
+  left: 20px;
+}
+
+#checks {
+  right: 20px;
+  text-align: right;
+}
+
+#hud h1,
+#hud h2,
+#hud p,
+#hud ul {
+  margin: 0;
+  padding: 0;
+}
+
+#hud h1 {
+  font-size: 30px;
+}
+
+#hud h2 {
+  font-size: 20px;
+}
+
+#hud li {
+  list-style: none;
+}
+
+#hud li.flagged {
+  margin-right: -8px;
+  padding: 0 8px;
+  background: var(--red);
+}
+
+#stats {
+  font-variant-numeric: tabular-nums;
+}
+
+#hud #cheat {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 14px;
+  background: var(--panel);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+#hud #cheat.on {
+  background: var(--red);
+}
+
+#banner {
+  position: absolute;
+  top: 24%;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 20px;
+  background: rgb(0 0 0 / 70%);
+  font-size: 22px;
+  text-align: center;
+}
+
+#banner.flagged {
+  background: var(--red);
+}
+
+#banner.won {
+  background: var(--green);
+}
+
+#banner strong {
+  font-size: 52px;
+  line-height: 1.1;
+}
+
+#hud #keys {
+  position: absolute;
+  bottom: 16px;
+  left: 20px;
+  font-size: 15px;
+}
+
+kbd {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--panel);
+  font: inherit;
+}
+
+#pause {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgb(10 16 28 / 82%);
+  font-size: 20px;
+  text-align: center;
+}
+
+#pause strong {
+  font-size: 64px;
+  line-height: 1;
+}
+
+#pause a {
+  color: #9fd0ff;
+}
+
+#play {
+  padding: 14px 36px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Only shown on devices whose main pointer is a finger. */
+#needs-keyboard {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  #needs-keyboard {
+    display: block;
+  }
+}
+
+@media (max-width: 700px) {
+  :root {
+    font-size: 14px;
+  }
+
+  #hud h1 {
+    font-size: 20px;
+  }
+
+  #hud h2 {
+    font-size: 16px;
+  }
+
+  #hud #cheat {
+    font-size: 18px;
+  }
+
+  #banner {
+    font-size: 16px;
+  }
+
+  #banner strong {
+    font-size: 34px;
+  }
+}

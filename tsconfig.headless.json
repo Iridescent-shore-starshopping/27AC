@@ -1,0 +1,9 @@
+{
+  // Everything except the game window must compile without a browser: no DOM, no fetch, no timers.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/core", "src/cheats", "src/checks", "src/examples"]
+}

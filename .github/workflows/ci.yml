@@ -3,25 +3,67 @@ name: CI
 on:
   push:
     branches: [main]
+  # Not pull_request_target: code from a pull request must never run with secrets or write access.
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  check:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: gradle/actions/wrapper-validation@v6
-      - uses: actions/setup-java@v6
         with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
-      - run: ./gradlew build --console=plain
-        shell: bash
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # Install scripts are off, so a dependency cannot run code while being installed.
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  dependencies:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Only maintainers can add labels, so only they can approve a dependency change.
+      - name: Dependencies only change with the "dependencies-approved" label
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'dependencies-approved') }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --exit-code "$BASE...HEAD" -- package.json package-lock.json .npmrc; then
+            echo "::error::This changes the dependencies. A maintainer has to approve that with a label."
+            exit 1
+          fi
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
