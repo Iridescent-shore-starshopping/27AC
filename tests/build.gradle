@@ -1,0 +1,24 @@
+dependencies {
+    testImplementation project(':core')
+    testImplementation project(':cheats')
+    testImplementation project(':checks')
+    testImplementation project(':examples')
+    testImplementation platform('org.junit:junit-bom:6.1.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    // Contributors get told exactly which rule a test broke.
+    testLogging {
+        events 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
+// Lets tests read the check sources to enforce the architecture rules.
+def checkSources = files(rootProject.file('checks/src/main/java'), rootProject.file('examples/src/main/java'))
+test {
+    inputs.files(checkSources).withPropertyName('checkSources')
+    systemProperty 'ac27.checkSources', checkSources.files.join(File.pathSeparator)
+}

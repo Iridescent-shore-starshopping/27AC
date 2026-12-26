@@ -1,0 +1,3 @@
+rootProject.name = '27AC'
+
+include 'core', 'cheats', 'checks', 'examples', 'game', 'tests'
