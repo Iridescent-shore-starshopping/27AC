@@ -2,9 +2,9 @@
 
 A community-built anticheat plugin for Paper servers. The checks are written by contributors.
 
-> **Status: early.** One crude demo check works: [`fly`](src/main/java/ac27/examples/FlyCheck.java) alerts staff when a player hovers or rises for no reason. The recorder and replay tests in the diagram aren't built yet.
+> **Status: early.** One crude demo check works: [`fly`](src/main/java/ac27/examples/FlyCheck.java) alerts staff when a player hovers or rises for no reason. You can also [record yourself and replay it as a test](docs/RECORDING.md).
 
-**Want your name on a check?** [10 movement checks are open](docs/OPEN_CHECKS.md).
+**Want your name on a check?** [See the open movement checks](docs/OPEN_CHECKS.md).
 
 ```mermaid
 flowchart LR
@@ -13,6 +13,8 @@ flowchart LR
 ```
 
 27AC only alerts staff, in chat and in the console. It never kicks or bans on its own. Operators see alerts by default; the permission is `27ac.alerts`.
+
+Every check can be turned off or adjusted in `plugins/27AC/config.yml`. `/27ac reload` applies your changes.
 
 ## Versions
 

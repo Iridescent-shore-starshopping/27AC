@@ -10,6 +10,7 @@ import ac27.core.Movement;
 import ac27.core.PlayerSession;
 import ac27.core.Position;
 import ac27.core.Snapshot;
+import ac27.core.Step;
 import ac27.core.Surroundings;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,8 +74,7 @@ public final class FakePlayer {
         position = new Position(position.x() + x, position.y() + y, position.z() + z);
         clock += 50;
         var tick = new ClientTick(position, List.of(contacts).contains(Contact.GROUND), clock);
-        session.onTick(tick, new Snapshot(Surroundings.of(contacts), movement, causes))
-                .forEach(result -> flags.add(result.flag().reason()));
+        feed(new Step.Tick(tick, new Snapshot(Surroundings.of(contacts), movement, causes)));
     }
 
     /** A normal jump, until landing. */
@@ -93,17 +93,21 @@ public final class FakePlayer {
 
     /** The server teleports the player. */
     public void teleport(double x, double y, double z) {
-        session.teleported();
+        feed(new Step.Teleported());
         position = new Position(x, y, z);
     }
 
     /** The server pushes the player. Move the player yourself afterwards. */
     public void knockback(double x, double y, double z) {
-        session.onKnockback(new Knockback(x, y, z, false)).forEach(result -> flags.add(result.flag().reason()));
+        feed(new Step.Pushed(new Knockback(x, y, z, false)));
     }
 
     /** The connection stalls before the next tick arrives. */
     public void lag(long millis) {
         clock += millis;
+    }
+
+    private void feed(Step step) {
+        session.handle(step).forEach(result -> flags.add(result.flag().reason()));
     }
 }

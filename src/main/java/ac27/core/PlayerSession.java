@@ -29,18 +29,28 @@ public final class PlayerSession {
         teleported();
     }
 
-    /** The player joined, teleported or respawned. */
-    public void teleported() {
+    /** Feeds one step to the checks and returns their flags. */
+    public List<Result> handle(Step step) {
+        return switch (step) {
+            case Step.Tick(ClientTick tick, Snapshot snapshot) -> onTick(tick, snapshot);
+            case Step.Pushed(Knockback knockback) -> onKnockback(knockback);
+            case Step.Teleported() -> {
+                teleported();
+                yield List.of();
+            }
+            case Step.ServerLagged() -> {
+                exemptions.start(Exemption.LAG);
+                yield List.of();
+            }
+        };
+    }
+
+    private void teleported() {
         exemptions.start(Exemption.TELEPORT);
         data.forgetHistory();
     }
 
-    /** The server itself stalled. */
-    public void serverLagged() {
-        exemptions.start(Exemption.LAG);
-    }
-
-    public List<Result> onTick(ClientTick tick, Snapshot snapshot) {
+    private List<Result> onTick(ClientTick tick, Snapshot snapshot) {
         var causes = EnumSet.noneOf(Exemption.class);
         causes.addAll(snapshot.exemptionCauses());
         data.ticksAgo(0)
@@ -50,7 +60,7 @@ public final class PlayerSession {
         return runChecks(tick);
     }
 
-    public List<Result> onKnockback(Knockback knockback) {
+    private List<Result> onKnockback(Knockback knockback) {
         exemptions.start(Exemption.LAUNCH);
         return runChecks(knockback);
     }

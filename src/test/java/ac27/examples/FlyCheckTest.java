@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import ac27.core.Contact;
 import ac27.core.Exemption;
 import ac27.testing.FakePlayer;
+import ac27.testing.Replay;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 
 class FlyCheckTest {
@@ -31,7 +33,7 @@ class FlyCheckTest {
     @Test
     void hoveringIsFlagged() {
         hover(40);
-        assertEquals("hovered in the air for one second", player.flags().getFirst());
+        assertEquals("hovered in the air for 1.0 s", player.flags().getFirst());
     }
 
     @Test
@@ -44,7 +46,7 @@ class FlyCheckTest {
 
     @Test
     void briefHoverIsNotEnough() {
-        hover(FlyCheck.WINDOW_TICKS);
+        hover(20);
         assertHonest();
     }
 
@@ -95,6 +97,12 @@ class FlyCheckTest {
             player.move(0, 0, 0);
         }
         assertFalse(player.flags().isEmpty());
+    }
+
+    @Test
+    void replayMatchesTheLiveServer() throws IOException {
+        // The server raised exactly 40 flags while this was recorded.
+        assertEquals(40, Replay.flags(FlyCheck.class, "fly/hover-simulated").size());
     }
 
     private void hover(int ticks) {

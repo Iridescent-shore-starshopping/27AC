@@ -7,6 +7,7 @@ import ac27.core.Contact;
 import ac27.core.Exemption;
 import ac27.core.PlayerData;
 import ac27.core.PlayerEvent;
+import ac27.core.Setting;
 import ac27.core.Verdict;
 import java.util.ArrayDeque;
 import java.util.Locale;
@@ -29,9 +30,11 @@ import java.util.Locale;
 @CheckInfo(name = "fly", author = "27AC")
 public final class FlyCheck implements Check {
 
-    /** One second. */
-    static final int WINDOW_TICKS = 20;
-    static final double MIN_DROP = 2.0;
+    @Setting(value = "How long to watch a player in the air, in ticks. 20 is one second.", min = 20, max = 100)
+    private int windowTicks = 20;
+
+    @Setting(value = "Players who fall less than this many blocks in that time are flagged.", max = 5)
+    private double minDrop = 2.0;
 
     /** Heights during the current time in the air, oldest first. */
     private final ArrayDeque<Double> heights = new ArrayDeque<>();
@@ -50,23 +53,23 @@ public final class FlyCheck implements Check {
         }
 
         heights.addLast(tick.position().y());
-        if (heights.size() <= WINDOW_TICKS) {
+        if (heights.size() <= windowTicks) {
             return Verdict.ok();
         }
         double drop = heights.removeFirst() - tick.position().y();
-        if (drop >= MIN_DROP) {
+        if (drop >= minDrop) {
             return Verdict.ok();
         }
-        return Verdict.flag(1, describe(drop));
+        return Verdict.flag(1, describe(drop, windowTicks / 20.0));
     }
 
-    private static String describe(double drop) {
+    private static String describe(double drop, double seconds) {
         if (drop < -0.5) {
-            return String.format(Locale.ROOT, "rose %.1f blocks in one second without touching the ground", -drop);
+            return String.format(Locale.ROOT, "rose %.1f blocks in %.1f s without touching the ground", -drop, seconds);
         }
         if (drop <= 0.5) {
-            return "hovered in the air for one second";
+            return String.format(Locale.ROOT, "hovered in the air for %.1f s", seconds);
         }
-        return String.format(Locale.ROOT, "fell only %.1f blocks in one second", drop);
+        return String.format(Locale.ROOT, "fell only %.1f blocks in %.1f s", drop, seconds);
     }
 }

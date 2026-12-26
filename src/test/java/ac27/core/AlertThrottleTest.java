@@ -9,10 +9,10 @@ class AlertThrottleTest {
 
     @Test
     void repeatsWaitButOtherChecksDoNot() {
-        var throttle = new AlertThrottle();
+        var throttle = new AlertThrottle(60);
         assertTrue(throttle.allow("fly", 100));
-        assertFalse(throttle.allow("fly", 101));
+        assertFalse(throttle.allow("fly", 159));
         assertTrue(throttle.allow("reach", 101));
-        assertTrue(throttle.allow("fly", 100 + AlertThrottle.INTERVAL_TICKS));
+        assertTrue(throttle.allow("fly", 160));
     }
 }

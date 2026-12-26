@@ -8,18 +8,20 @@ These checks have no author yet. Write one, and your name goes on it.
 
 1. Pick an open check from the table below.
 2. Copy [`FlyCheck.java`](../src/main/java/ac27/examples/FlyCheck.java) to `src/main/java/ac27/checks/movement/YourCheck.java`. Change the package and set your name in `@CheckInfo`. 27AC finds the check by itself, so there is no list to edit.
-3. Copy [`FlyCheckTest.java`](../src/test/java/ac27/examples/FlyCheckTest.java) to `src/test/java/ac27/checks/movement/YourCheckTest.java`. Test at least one honest player who isn't flagged and one cheater who is.
+3. Copy [`FlyCheckTest.java`](../src/test/java/ac27/examples/FlyCheckTest.java) to `src/test/java/ac27/checks/movement/YourCheckTest.java`. Test at least one honest player who isn't flagged and one cheater who is. You can also [replay a recording](RECORDING.md).
 4. Run `./gradlew build`, then open a pull request.
 
 A check only flags. It never kicks, bans or moves a player.
 
 ## Movement checks
 
+**Starter planned** means the maintainers are writing a first simple version. Please pick an open one instead; you can improve the starters once they are in.
+
 | Check | Status | Catches a player who… | Start with |
 |---|---|---|---|
-| `speed` | open | moves sideways faster than possible | `ticksAgo`, `movement().speedAttribute()` |
-| `no-fall` | open | claims to be on the ground while falling, to avoid damage | `claimsOnGround`, `GROUND` |
-| `velocity` | open | ignores knockback | the `Knockback` event, `pingMillis`; ignore `LAUNCH` |
+| `speed` | starter planned | moves sideways faster than possible | `ticksAgo`, `movement().speedAttribute()` |
+| `no-fall` | starter planned | claims to be on the ground while falling, to avoid damage | `claimsOnGround`, `GROUND` |
+| `velocity` | starter planned | ignores knockback | the `Knockback` event, `pingMillis`; ignore `LAUNCH` |
 | `jesus` | open | walks on water or lava | `LIQUID_BELOW` without `LIQUID` or `GROUND` |
 | `step` | open | climbs full blocks without jumping | `ticksAgo`, `movement().stepHeight()` |
 | `spider` | open | climbs plain walls | `WALL` without `CLIMBABLE` |
@@ -41,6 +43,15 @@ Your check gets every event for one player:
 - `surroundings()`: what the player touches, see [`Contact`](../src/main/java/ac27/core/Contact.java)
 - `movement()`: sprinting, sneaking, using an item, ping and more, see [`Movement`](../src/main/java/ac27/core/Movement.java)
 - `isExempt()`: whether there's a legitimate reason for strange movement
+
+## Settings
+
+Put `@Setting` on a field and server owners can change it in `config.yml`. The value in the code is the default.
+
+```java
+@Setting("Players who fall less than this many blocks are flagged.")
+private double minDrop = 2.0;
+```
 
 ## Shared exemptions
 

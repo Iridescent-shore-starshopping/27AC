@@ -59,7 +59,7 @@ class PlayerSessionTest {
     @Test
     void teleportingClearsHistory() {
         tick(1, 50);
-        session.teleported();
+        session.handle(new Step.Teleported());
         tick(100, 50);
         assertTrue(SpyCheck.seen.ticksAgo(1).isEmpty());
         assertTrue(SpyCheck.seen.exemptions().contains(Exemption.TELEPORT));
@@ -75,9 +75,16 @@ class PlayerSessionTest {
     }
 
     @Test
+    void aStalledServerCountsAsLag() {
+        session.handle(new Step.ServerLagged());
+        tick(0, 50);
+        assertTrue(SpyCheck.seen.exemptions().contains(Exemption.LAG));
+    }
+
+    @Test
     void checksSeeKnockbackAndGetTheExemption() {
         var knockback = new Knockback(0.4, 0.4, 0, false);
-        session.onKnockback(knockback);
+        session.handle(new Step.Pushed(knockback));
         assertEquals(knockback, SpyCheck.lastEvent);
         tick(0, 50);
         assertTrue(SpyCheck.seen.exemptions().contains(Exemption.LAUNCH));
@@ -89,8 +96,8 @@ class PlayerSessionTest {
             tick(0, 50);
         }
         assertFalse(SpyCheck.seen.isExempt());
-        session.onTick(new ClientTick(new Position(0, 0, 0), true, clock += 50), new Snapshot(
-                Surroundings.of(Contact.GROUND), Movement.WALKING, Set.of(Exemption.GLIDING, Exemption.VEHICLE)));
+        session.handle(new Step.Tick(new ClientTick(new Position(0, 0, 0), true, clock += 50), new Snapshot(
+                Surroundings.of(Contact.GROUND), Movement.WALKING, Set.of(Exemption.GLIDING, Exemption.VEHICLE))));
         assertTrue(SpyCheck.seen.isExemptIgnoring(Exemption.GLIDING));
         assertFalse(SpyCheck.seen.isExemptIgnoring(Exemption.GLIDING, Exemption.VEHICLE));
     }
@@ -101,7 +108,7 @@ class PlayerSessionTest {
 
     private List<PlayerSession.Result> tick(double x, long millisLater) {
         clock += millisLater;
-        return session.onTick(new ClientTick(new Position(x, 0, 0), true, clock),
-                new Snapshot(Surroundings.of(Contact.GROUND), Movement.WALKING, Set.of()));
+        return session.handle(new Step.Tick(new ClientTick(new Position(x, 0, 0), true, clock),
+                new Snapshot(Surroundings.of(Contact.GROUND), Movement.WALKING, Set.of())));
     }
 }
