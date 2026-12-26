@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -32,14 +34,22 @@ public final class AntiCheatPlugin extends JavaPlugin implements Listener {
 
     static final String ALERT_PERMISSION = "27ac.alerts";
 
+    /** Only living things this close can be hit. */
+    private static final double TARGET_RANGE = 10;
+
     /** @param recorder null unless the player is recording */
-    private record Tracked(PlayerSession session, AlertThrottle throttle, Recorder recorder) {
+    private record Tracked(PlayerSession session, PlayerTracker tracker, AlertThrottle throttle,
+            FlagHistory flags, Recorder recorder) {
+        Tracked withRecorder(Recorder newRecorder) {
+            return new Tracked(session, tracker, throttle, flags, newRecorder);
+        }
     }
 
     /** Read by network threads. */
     private final Map<UUID, PacketInbox> inboxes = new ConcurrentHashMap<>();
     /** Main thread only. */
     private final Map<UUID, Tracked> players = new HashMap<>();
+    private final TargetHistory targets = new TargetHistory();
     private List<CheckType> availableChecks = List.of();
     private Config config;
     private PacketListenerCommon packetListener;
@@ -133,7 +143,7 @@ public final class AntiCheatPlugin extends JavaPlugin implements Listener {
         if (tracked == null || tracked.recorder() == null) {
             return "You are not recording.";
         }
-        players.put(player.getUniqueId(), new Tracked(tracked.session(), tracked.throttle(), null));
+        players.put(player.getUniqueId(), tracked.withRecorder(null));
         return saveRecording(tracked);
     }
 
@@ -168,9 +178,12 @@ public final class AntiCheatPlugin extends JavaPlugin implements Listener {
     }
 
     private void startSession(Player player, Recorder recorder) {
+        var old = players.get(player.getUniqueId());
         players.put(player.getUniqueId(), new Tracked(
                 new PlayerSession(config.checks(), (check, error) -> logCrash(player, check, error)),
+                new PlayerTracker(player, targets),
                 new AlertThrottle(config.alertIntervalTicks()),
+                old == null ? new FlagHistory() : old.flags(),
                 recorder));
     }
 
@@ -188,6 +201,7 @@ public final class AntiCheatPlugin extends JavaPlugin implements Listener {
             tracked.recorder().add(step, results);
         }
         for (var result : results) {
+            tracked.flags().add(result.check().name(), result.flag().reason(), System.nanoTime() / 1_000_000);
             if (tracked.throttle().allow(result.check().name(), Bukkit.getCurrentTick())) {
                 alert(player, result);
             }
@@ -198,6 +212,7 @@ public final class AntiCheatPlugin extends JavaPlugin implements Listener {
         long now = System.nanoTime() / 1_000_000;
         boolean serverLagged = lastRunMillis != 0 && now - lastRunMillis > PlayerSession.LAG_MILLIS;
         lastRunMillis = now;
+        rememberTargets();
 
         for (Player player : getServer().getOnlinePlayers()) {
             var tracked = players.get(player.getUniqueId());
@@ -208,16 +223,35 @@ public final class AntiCheatPlugin extends JavaPlugin implements Listener {
             if (serverLagged) {
                 feed(player, tracked, new Step.ServerLagged());
             }
-            for (PlayerEvent event = inbox.poll(); event != null; event = inbox.poll()) {
-                feed(player, tracked, switch (event) {
-                    case ClientTick tick -> new Step.Tick(tick, WorldReader.snapshot(player, tick.position()));
-                    case Knockback knockback -> new Step.Pushed(knockback);
-                });
+            for (Incoming incoming = inbox.poll(); incoming != null; incoming = inbox.poll()) {
+                Step step = tracked.tracker().process(incoming, Bukkit.getCurrentTick());
+                if (step != null) {
+                    feed(player, tracked, step);
+                }
             }
             if (tracked.recorder() != null && tracked.recorder().isFull()) {
                 player.sendMessage("The recording reached its limit of 5 minutes. " + stopRecording(player));
             }
         }
+    }
+
+    private void rememberTargets() {
+        int tick = Bukkit.getCurrentTick();
+        targets.forgetOld(tick);
+        for (Player player : getServer().getOnlinePlayers()) {
+            for (Entity entity : player.getNearbyEntities(TARGET_RANGE, TARGET_RANGE, TARGET_RANGE)) {
+                if (entity instanceof LivingEntity) {
+                    targets.add(entity.getEntityId(), tick, PlayerTracker.box(entity.getBoundingBox()));
+                }
+            }
+        }
+    }
+
+    /** Returns lines to show to staff. */
+    List<String> describeFlags(Player player) {
+        var tracked = players.get(player.getUniqueId());
+        var lines = tracked == null ? List.<String>of() : tracked.flags().describe(System.nanoTime() / 1_000_000);
+        return lines.isEmpty() ? List.of(player.getName() + " has no flags since joining.") : lines;
     }
 
     private void logCrash(Player player, CheckType check, RuntimeException error) {
@@ -233,6 +267,7 @@ public final class AntiCheatPlugin extends JavaPlugin implements Listener {
                 .append(Component.text(player.getName(), NamedTextColor.WHITE))
                 .append(Component.text(" flagged for ", NamedTextColor.GRAY))
                 .append(Component.text(result.check().name(), NamedTextColor.YELLOW))
+                .append(Component.text(result.check().experimental() ? " (experimental)" : "", NamedTextColor.DARK_GRAY))
                 .append(Component.text(": " + result.flag().reason() + " (score " + score + ")", NamedTextColor.GRAY))
                 .build();
         getServer().getConsoleSender().sendMessage(message);

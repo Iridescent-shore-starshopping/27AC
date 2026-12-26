@@ -15,4 +15,7 @@ public @interface CheckInfo {
 
     /** Who wrote the check. */
     String author();
+
+    /** Alerts say so, until the check has proven itself on real servers. */
+    boolean experimental() default true;
 }

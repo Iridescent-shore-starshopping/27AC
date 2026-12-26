@@ -7,6 +7,7 @@ import ac27.core.Contact;
 import ac27.core.Exemption;
 import ac27.core.Knockback;
 import ac27.core.Movement;
+import ac27.core.PlayerEvent;
 import ac27.core.PlayerSession;
 import ac27.core.Position;
 import ac27.core.Snapshot;
@@ -30,6 +31,9 @@ public final class FakePlayer {
     private Movement movement = Movement.WALKING;
     private Set<Exemption> causes = Set.of();
     private long clock;
+    private long millisPerTick = 50;
+    private float pitch;
+    private boolean claimsOnGround;
 
     public FakePlayer(Class<? extends Check> check) {
         session = new PlayerSession(List.of(CheckType.of(check)), (type, error) -> {
@@ -72,8 +76,9 @@ public final class FakePlayer {
     /** One tick in which the player touches exactly these things. */
     public void moveTouching(double x, double y, double z, Contact... contacts) {
         position = new Position(position.x() + x, position.y() + y, position.z() + z);
-        clock += 50;
-        var tick = new ClientTick(position, List.of(contacts).contains(Contact.GROUND), clock);
+        clock += millisPerTick;
+        boolean touchesGround = List.of(contacts).contains(Contact.GROUND);
+        var tick = new ClientTick(position, 0, pitch, claimsOnGround || touchesGround, clock);
         feed(new Step.Tick(tick, new Snapshot(Surroundings.of(contacts), movement, causes)));
     }
 
@@ -97,9 +102,30 @@ public final class FakePlayer {
         position = new Position(x, y, z);
     }
 
-    /** The server pushes the player. Move the player yourself afterwards. */
+    /** The server pushes the player, and the client has it at once. Move the player yourself afterwards. */
     public void knockback(double x, double y, double z) {
-        feed(new Step.Pushed(new Knockback(x, y, z, false)));
+        for (Knockback.Stage stage : Knockback.Stage.values()) {
+            event(new Knockback(x, y, z, false, stage));
+        }
+    }
+
+    /** Anything else the player does, such as {@code new Swing(true)}. Follow it with a tick. */
+    public void event(PlayerEvent event) {
+        feed(new Step.Happened(event));
+    }
+
+    /** From now on, the client always says that it stands on the ground. */
+    public void claimGround(boolean claim) {
+        claimsOnGround = claim;
+    }
+
+    public void look(float newPitch) {
+        pitch = newPitch;
+    }
+
+    /** How often ticks arrive from now on. 50 is normal. */
+    public void setMillisPerTick(long millis) {
+        millisPerTick = millis;
     }
 
     /** The connection stalls before the next tick arrives. */

@@ -33,7 +33,12 @@ public final class PlayerSession {
     public List<Result> handle(Step step) {
         return switch (step) {
             case Step.Tick(ClientTick tick, Snapshot snapshot) -> onTick(tick, snapshot);
-            case Step.Pushed(Knockback knockback) -> onKnockback(knockback);
+            case Step.Happened(PlayerEvent event) -> {
+                if (event instanceof Knockback) {
+                    exemptions.start(Exemption.LAUNCH);
+                }
+                yield runChecks(event);
+            }
             case Step.Teleported() -> {
                 teleported();
                 yield List.of();
@@ -58,11 +63,6 @@ public final class PlayerSession {
                 .ifPresent(last -> causes.add(Exemption.LAG));
         data.tick(tick, snapshot, exemptions.tick(snapshot.surroundings(), causes));
         return runChecks(tick);
-    }
-
-    private List<Result> onKnockback(Knockback knockback) {
-        exemptions.start(Exemption.LAUNCH);
-        return runChecks(knockback);
     }
 
     private List<Result> runChecks(PlayerEvent event) {

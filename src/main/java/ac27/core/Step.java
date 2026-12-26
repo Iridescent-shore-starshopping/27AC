@@ -9,7 +9,13 @@ public sealed interface Step {
     record Tick(ClientTick tick, Snapshot snapshot) implements Step {
     }
 
-    record Pushed(Knockback knockback) implements Step {
+    /** Any event except a tick, which needs a snapshot. */
+    record Happened(PlayerEvent event) implements Step {
+        public Happened {
+            if (event instanceof ClientTick) {
+                throw new IllegalArgumentException("use Step.Tick for a ClientTick");
+            }
+        }
     }
 
     /** The player joined, teleported or respawned. */

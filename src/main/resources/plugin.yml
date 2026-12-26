@@ -6,8 +6,9 @@ description: Community-built anticheat. Every check is written by a contributor.
 depend: [packetevents]
 commands:
   27ac:
-    description: Record yourself for a test, or reload config.yml.
+    description: See a player's flags, record yourself for a test, or reload config.yml.
     usage: |
+      /27ac flags <player>
       /27ac record start [name]
       /27ac record stop
       /27ac reload

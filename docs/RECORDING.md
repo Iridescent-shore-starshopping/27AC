@@ -25,10 +25,10 @@ A recording stops by itself after 5 minutes.
 | Cheating | `src/test/resources/recordings/your-check/` | You test it in your check's test, as below |
 
 ```java
-assertFalse(Replay.flags(FlyCheck.class, "fly/hover-simulated").isEmpty());
+assertFalse(Replay.flags(FlyCheck.class, "fly/simulated").isEmpty());
 ```
 
-Files ending in `-simulated` come from a script that sent packets to a real Paper server, not from a person playing.
+Files with `simulated` in their name come from a script that sent packets to a real Paper server, not from a person playing.
 
 ## Privacy
 

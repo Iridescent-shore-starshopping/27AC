@@ -81,8 +81,8 @@ public record Recording(List<Step> steps) {
             String step = json.get("step").getAsString();
             return switch (step) {
                 case "tick" -> readTick(json);
-                case "knockback" -> new Step.Pushed(new Knockback(
-                        number(json, "x"), number(json, "y"), number(json, "z"), json.get("adds").getAsBoolean()));
+                case "event" -> new Step.Happened(
+                        (PlayerEvent) record(json.getAsJsonObject("data"), eventType(json.get("type").getAsString())));
                 case "teleport" -> new Step.Teleported();
                 case "server-lag" -> new Step.ServerLagged();
                 default -> throw new IllegalArgumentException("unknown step " + step);
@@ -94,7 +94,7 @@ public record Recording(List<Step> steps) {
                 surroundings = new Surroundings(names(json, "contacts", Contact.class));
             }
             if (json.has("movement")) {
-                movement = GSON.fromJson(json.get("movement"), Movement.class);
+                movement = record(json.getAsJsonObject("movement"), Movement.class);
             }
             if (json.has("exempt")) {
                 causes = names(json, "exempt", Exemption.class);
@@ -104,8 +104,28 @@ public record Recording(List<Step> steps) {
             }
             var position = new Position(number(json, "x"), number(json, "y"), number(json, "z"));
             return new Step.Tick(
-                    new ClientTick(position, json.get("ground").getAsBoolean(), json.get("ms").getAsLong()),
+                    new ClientTick(position, json.get("yaw").getAsFloat(), json.get("pitch").getAsFloat(),
+                            json.get("ground").getAsBoolean(), json.get("ms").getAsLong()),
                     new Snapshot(surroundings, movement, causes));
+        }
+
+        private static Class<?> eventType(String name) {
+            for (Class<?> type : PlayerEvent.class.getPermittedSubclasses()) {
+                if (type.getSimpleName().equals(name)) {
+                    return type;
+                }
+            }
+            throw new IllegalArgumentException("unknown event " + name);
+        }
+
+        /** Gson would quietly use 0 for anything missing, so this looks first. */
+        private static <T> T record(JsonObject json, Class<T> type) {
+            for (var part : type.getRecordComponents()) {
+                if (!json.has(part.getName())) {
+                    throw new IllegalArgumentException(type.getSimpleName() + " needs " + part.getName());
+                }
+            }
+            return GSON.fromJson(json, type);
         }
 
         private static double number(JsonObject json, String key) {

@@ -20,8 +20,10 @@ import org.bukkit.util.BoundingBox;
 final class WorldReader {
 
     private static final double HALF_WIDTH = 0.3;
+    private static final float NORMAL_TICK_RATE = 20;
     private static final double GROUND_DEPTH = 0.55;
     private static final double WALL_DISTANCE = 0.05;
+    private static final double CEILING_DISTANCE = 0.5;
     /** How deep the body must be in a block, so that touching it doesn't count. */
     private static final double INSIDE_DEPTH = 0.05;
 
@@ -53,9 +55,13 @@ final class WorldReader {
                 body.getMinX() - WALL_DISTANCE, feet.y() + 0.1, body.getMinZ() - WALL_DISTANCE,
                 body.getMaxX() + WALL_DISTANCE, body.getMaxY() - 0.1, body.getMaxZ() + WALL_DISTANCE);
 
+        var above = new BoundingBox(
+                body.getMinX(), body.getMaxY(), body.getMinZ(),
+                body.getMaxX(), body.getMaxY() + CEILING_DISTANCE, body.getMaxZ());
+
         var contacts = EnumSet.noneOf(Contact.class);
         // Starts one block lower, because fences and walls are taller than their own block.
-        for (int y = floor(below.getMinY()) - 1; y <= floor(body.getMaxY()); y++) {
+        for (int y = floor(below.getMinY()) - 1; y <= floor(above.getMaxY()); y++) {
             for (int x = floor(sides.getMinX()); x <= floor(sides.getMaxX()); x++) {
                 for (int z = floor(sides.getMinZ()); z <= floor(sides.getMaxZ()); z++) {
                     if (!world.isChunkLoaded(x >> 4, z >> 4)) {
@@ -66,7 +72,7 @@ final class WorldReader {
                     if (type.isAir()) {
                         continue;
                     }
-                    addSolidContacts(contacts, block, type, below, core, sides);
+                    addSolidContacts(contacts, block, type, below, core, sides, above);
                     addSoftContacts(contacts, block, type, below, body);
                 }
             }
@@ -78,7 +84,7 @@ final class WorldReader {
     }
 
     private static void addSolidContacts(Set<Contact> contacts, Block block, Material type,
-            BoundingBox below, BoundingBox core, BoundingBox sides) {
+            BoundingBox below, BoundingBox core, BoundingBox sides, BoundingBox above) {
         for (BoundingBox part : block.getCollisionShape().getBoundingBoxes()) {
             part.shift(block.getX(), block.getY(), block.getZ());
             if (part.overlaps(below)) {
@@ -89,6 +95,9 @@ final class WorldReader {
                 if (type == Material.SLIME_BLOCK || Tag.BEDS.isTagged(type)) {
                     contacts.add(Contact.BOUNCY);
                 }
+            }
+            if (part.overlaps(above)) {
+                contacts.add(Contact.CEILING);
             }
             if (part.overlaps(core)) {
                 contacts.add(Contact.INSIDE_BLOCK);
@@ -158,6 +167,10 @@ final class WorldReader {
                 || isChanged(player, Attribute.JUMP_STRENGTH, 0.42)
                 || isChanged(player, Attribute.SCALE, 1)) {
             causes.add(Exemption.ATTRIBUTE);
+        }
+        var ticks = player.getServer().getServerTickManager();
+        if (!ticks.isRunningNormally() || ticks.getTickRate() != NORMAL_TICK_RATE) {
+            causes.add(Exemption.TICK_RATE);
         }
         return causes;
     }

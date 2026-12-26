@@ -15,7 +15,7 @@ import java.util.TreeSet;
 final class RecordingWriter {
 
     static final String FORMAT = "27ac-recording";
-    static final int VERSION = 1;
+    static final int VERSION = 2;
 
     private static final Gson GSON = new Gson();
 
@@ -41,12 +41,10 @@ final class RecordingWriter {
                 addTick(json, tick);
                 addSnapshot(json, snapshot);
             }
-            case Step.Pushed(Knockback push) -> {
-                json.addProperty("step", "knockback");
-                json.addProperty("x", push.x());
-                json.addProperty("y", push.y());
-                json.addProperty("z", push.z());
-                json.addProperty("adds", push.addsToCurrentSpeed());
+            case Step.Happened(PlayerEvent event) -> {
+                json.addProperty("step", "event");
+                json.addProperty("type", event.getClass().getSimpleName());
+                json.add("data", GSON.toJsonTree(event));
             }
             case Step.Teleported() -> json.addProperty("step", "teleport");
             case Step.ServerLagged() -> json.addProperty("step", "server-lag");
@@ -69,6 +67,8 @@ final class RecordingWriter {
         json.addProperty("x", tick.position().x() - originX);
         json.addProperty("y", tick.position().y());
         json.addProperty("z", tick.position().z() - originZ);
+        json.addProperty("yaw", tick.yaw());
+        json.addProperty("pitch", tick.pitch());
         json.addProperty("ground", tick.claimsOnGround());
     }
 

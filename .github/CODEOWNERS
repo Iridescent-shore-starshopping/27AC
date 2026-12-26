@@ -1,0 +1,5 @@
+# The core affects every check, so the maintainer reviews it.
+/src/main/java/ac27/core/ @Iridescent-shore-starshopping
+/.github/ @Iridescent-shore-starshopping
+/gradle/ @Iridescent-shore-starshopping
+/*.gradle.kts @Iridescent-shore-starshopping

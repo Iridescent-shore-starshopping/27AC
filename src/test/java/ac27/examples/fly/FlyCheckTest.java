@@ -1,4 +1,4 @@
-package ac27.examples;
+package ac27.examples.fly;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -101,8 +101,8 @@ class FlyCheckTest {
 
     @Test
     void replayMatchesTheLiveServer() throws IOException {
-        // The server raised exactly 40 flags while this was recorded.
-        assertEquals(40, Replay.flags(FlyCheck.class, "fly/hover-simulated").size());
+        // The server raised exactly 43 flags while this was recorded.
+        assertEquals(43, Replay.flags(FlyCheck.class, "fly/simulated").size());
     }
 
     private void hover(int ticks) {

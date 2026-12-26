@@ -18,7 +18,7 @@ public final class Replay {
     /**
      * Replays one recording through one check and returns the reasons of all flags.
      *
-     * @param recording folder and name without the ending, such as {@code fly/hover-simulated}
+     * @param recording folder and name without the ending, such as {@code fly/simulated}
      */
     public static List<String> flags(Class<? extends Check> check, String recording) throws IOException {
         return Recording.read(folder().resolve(recording + ".jsonl"))

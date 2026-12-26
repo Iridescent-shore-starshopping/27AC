@@ -24,7 +24,13 @@ class RecordingTest {
                 tick(0.25, 64, 0.5, 0, Surroundings.of(Contact.GROUND, Contact.ICE), Movement.WALKING, Set.of()),
                 new Step.Teleported(),
                 new Step.ServerLagged(),
-                new Step.Pushed(new Knockback(0.1, 0.4, -0.2, true)),
+                new Step.Happened(new Knockback(0.1, 0.4, -0.2, true, Knockback.Stage.ARRIVING)),
+                new Step.Happened(new Swing(true)),
+                new Step.Happened(new Attack(7, 3.25, 3, 12.5)),
+                new Step.Happened(new BlockBroken(0.75, 6)),
+                new Step.Happened(new BlockPlaced(2.5, 4.5)),
+                new Step.Happened(new SlotChange(8)),
+                new Step.Happened(new InventoryClick(false)),
                 tick(1.1, 64.41999998688698, -3.7, 50, Surroundings.of(), SPRINTING, Set.of(Exemption.VEHICLE)),
                 tick(1.2, 65, -3.7, 101, Surroundings.of(), SPRINTING, Set.of(Exemption.VEHICLE)));
         assertEquals(steps, Recording.parse(write(steps)).steps());
@@ -49,10 +55,19 @@ class RecordingTest {
         assertProblem("", "empty");
         assertProblem("{}", "line 1");
         assertProblem("hello", "line 1");
-        assertProblem(good.replace("\"version\":1", "\"version\":2"), "version 2");
+        assertProblem(good.replace("\"version\":2", "\"version\":1"), "version 1");
         assertProblem(good + "{\"step\":\"dance\"}", "line 3");
         assertProblem(good + "{\"step\":\"tick\",\"ms\":0,\"x\":0,\"y\":0,\"z\":0,\"ground\":true}", "line 3");
+        assertProblem(good + "{\"step\":\"event\",\"type\":\"Dance\",\"data\":{}}", "unknown event Dance");
+        assertProblem(good + "{\"step\":\"event\",\"type\":\"SlotChange\",\"data\":{}}", "SlotChange needs slot");
         assertProblem(good + "\n", "line 3");
+    }
+
+    /** A new event type that this test forgets would otherwise go unnoticed. */
+    @Test
+    void everyEventTypeIsCovered() {
+        assertEquals(8, PlayerEvent.class.getPermittedSubclasses().length,
+                "Add the new event to everyStepSurvivesWritingAndReading");
     }
 
     @Test
@@ -95,7 +110,7 @@ class RecordingTest {
 
     private static Step tick(double x, double y, double z, long millis,
             Surroundings surroundings, Movement movement, Set<Exemption> causes) {
-        return new Step.Tick(new ClientTick(new Position(x, y, z), false, millis),
+        return new Step.Tick(new ClientTick(new Position(x, y, z), 370.5f, -12.25f, false, millis),
                 new Snapshot(surroundings, movement, causes));
     }
 }

@@ -1,0 +1,30 @@
+name: False flag
+description: 27AC flagged someone who wasn't cheating
+labels: [bug]
+body:
+  - type: input
+    id: alert
+    attributes:
+      label: The alert
+      description: Copy it from chat, but leave out the player's name.
+      placeholder: "flagged for speed (experimental): moved 10.4 blocks in one second"
+    validations:
+      required: true
+  - type: textarea
+    id: situation
+    attributes:
+      label: What was the player doing?
+      description: For example, jumping on ice, wearing an elytra, or having a bad connection.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Server version and other plugins
+    validations:
+      required: true
+  - type: textarea
+    id: recording
+    attributes:
+      label: Recording
+      description: If you can do it again, attach a recording. See docs/RECORDING.md.

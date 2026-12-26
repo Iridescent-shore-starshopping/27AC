@@ -28,6 +28,8 @@ public enum Exemption {
     FLIGHT_ALLOWED,
     /** Unusual gravity, jump strength or size. */
     ATTRIBUTE,
+    /** An operator changed or froze the game speed with /tick. */
+    TICK_RATE,
     /** Dead or asleep. */
     INACTIVE,
     UNLOADED_CHUNK;

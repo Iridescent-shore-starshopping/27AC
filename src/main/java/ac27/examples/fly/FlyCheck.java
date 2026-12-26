@@ -1,4 +1,4 @@
-package ac27.examples;
+package ac27.examples.fly;
 
 import ac27.core.Check;
 import ac27.core.CheckInfo;

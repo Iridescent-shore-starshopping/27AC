@@ -9,7 +9,11 @@ import java.util.Map;
  * @param settings values that differ from the defaults in the code, by config name
  */
 public record CheckType(
-        String name, String author, Constructor<? extends Check> constructor, Map<String, Object> settings) {
+        String name,
+        String author,
+        boolean experimental,
+        Constructor<? extends Check> constructor,
+        Map<String, Object> settings) {
 
     public CheckType {
         settings = Map.copyOf(settings);
@@ -21,8 +25,8 @@ public record CheckType(
             throw new IllegalArgumentException(type.getName() + " must implement Check and have @CheckInfo");
         }
         try {
-            return new CheckType(
-                    info.name(), info.author(), type.asSubclass(Check.class).getConstructor(), Map.of());
+            return new CheckType(info.name(), info.author(), info.experimental(),
+                    type.asSubclass(Check.class).getConstructor(), Map.of());
         } catch (NoSuchMethodException e) {
             throw new IllegalArgumentException(
                     type.getName() + " must be public and have a public constructor without parameters", e);
@@ -31,7 +35,7 @@ public record CheckType(
 
     /** The same check with other settings. */
     public CheckType withSettings(Map<String, Object> newSettings) {
-        return new CheckType(name, author, constructor, newSettings);
+        return new CheckType(name, author, experimental, constructor, newSettings);
     }
 
     Class<? extends Check> type() {

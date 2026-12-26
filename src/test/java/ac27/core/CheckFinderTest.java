@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,8 @@ class CheckFinderTest {
             assertTrue(check.name().matches("[a-z]+(-[a-z]+)*"), check.name() + " must look like-this");
             assertFalse(check.author().isBlank(), check.name() + " needs an author");
             assertNotNull(check.create());
+            String folder = check.type().getPackageName().replace('.', '/');
+            assertTrue(Files.exists(Path.of("src/main/java", folder, "README.md")), check.name() + " needs a README.md");
         }
     }
 }

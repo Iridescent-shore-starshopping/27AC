@@ -26,6 +26,15 @@ final class AntiCheatCommand implements TabExecutor {
             sender.sendMessage(plugin.reload());
             return true;
         }
+        if (args.length == 2 && args[0].equals("flags")) {
+            Player target = plugin.getServer().getPlayerExact(args[1]);
+            if (target == null) {
+                sender.sendMessage(args[1] + " is not online.");
+            } else {
+                plugin.describeFlags(target).forEach(sender::sendMessage);
+            }
+            return true;
+        }
         boolean start = args.length >= 2 && args.length <= 3 && args[0].equals("record") && args[1].equals("start");
         boolean stop = args.length == 2 && args[0].equals("record") && args[1].equals("stop");
         if (!start && !stop) {
@@ -52,8 +61,12 @@ final class AntiCheatCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         var options = switch (args.length) {
-            case 1 -> Stream.of("record", "reload");
-            case 2 -> args[0].equals("record") ? Stream.of("start", "stop") : Stream.<String>empty();
+            case 1 -> Stream.of("flags", "record", "reload");
+            case 2 -> switch (args[0]) {
+                case "record" -> Stream.of("start", "stop");
+                case "flags" -> plugin.getServer().getOnlinePlayers().stream().map(Player::getName);
+                default -> Stream.<String>empty();
+            };
             default -> Stream.<String>empty();
         };
         return options.filter(option -> option.startsWith(args[args.length - 1])).toList();

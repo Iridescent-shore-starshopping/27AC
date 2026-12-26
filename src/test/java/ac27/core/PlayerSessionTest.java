@@ -83,8 +83,8 @@ class PlayerSessionTest {
 
     @Test
     void checksSeeKnockbackAndGetTheExemption() {
-        var knockback = new Knockback(0.4, 0.4, 0, false);
-        session.handle(new Step.Pushed(knockback));
+        var knockback = new Knockback(0.4, 0.4, 0, false, Knockback.Stage.SENT);
+        session.handle(new Step.Happened(knockback));
         assertEquals(knockback, SpyCheck.lastEvent);
         tick(0, 50);
         assertTrue(SpyCheck.seen.exemptions().contains(Exemption.LAUNCH));
@@ -96,7 +96,7 @@ class PlayerSessionTest {
             tick(0, 50);
         }
         assertFalse(SpyCheck.seen.isExempt());
-        session.handle(new Step.Tick(new ClientTick(new Position(0, 0, 0), true, clock += 50), new Snapshot(
+        session.handle(new Step.Tick(new ClientTick(new Position(0, 0, 0), 0, 0, true, clock += 50), new Snapshot(
                 Surroundings.of(Contact.GROUND), Movement.WALKING, Set.of(Exemption.GLIDING, Exemption.VEHICLE))));
         assertTrue(SpyCheck.seen.isExemptIgnoring(Exemption.GLIDING));
         assertFalse(SpyCheck.seen.isExemptIgnoring(Exemption.GLIDING, Exemption.VEHICLE));
@@ -108,7 +108,7 @@ class PlayerSessionTest {
 
     private List<PlayerSession.Result> tick(double x, long millisLater) {
         clock += millisLater;
-        return session.handle(new Step.Tick(new ClientTick(new Position(x, 0, 0), true, clock),
+        return session.handle(new Step.Tick(new ClientTick(new Position(x, 0, 0), 0, 0, true, clock),
                 new Snapshot(Surroundings.of(Contact.GROUND), Movement.WALKING, Set.of())));
     }
 }

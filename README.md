@@ -2,9 +2,9 @@
 
 A community-built anticheat plugin for Paper servers. The checks are written by contributors.
 
-> **Status: early.** One crude demo check works: [`fly`](src/main/java/ac27/examples/FlyCheck.java) alerts staff when a player hovers or rises for no reason. You can also [record yourself and replay it as a test](docs/RECORDING.md).
+**Write a check, get your name on it.** [26 checks are open](docs/OPEN_CHECKS.md), and [you don't need experience](CONTRIBUTING.md).
 
-**Want your name on a check?** [See the open movement checks](docs/OPEN_CHECKS.md).
+> **Status: experimental.** 27AC has 11 simple starter checks and a demo. They were tested with simulated players on a real Paper server, but not yet with many real ones. Don't punish anyone because of an alert alone.
 
 ```mermaid
 flowchart LR
@@ -12,9 +12,28 @@ flowchart LR
     events --> recorder --> replay[replay tests]
 ```
 
-27AC only alerts staff, in chat and in the console. It never kicks or bans on its own. Operators see alerts by default; the permission is `27ac.alerts`.
+27AC only alerts staff, in chat and in the console. It never kicks or bans on its own.
 
-Every check can be turned off or adjusted in `plugins/27AC/config.yml`. `/27ac reload` applies your changes.
+## What it catches today
+
+| Area | Checks |
+|---|---|
+| Movement | [Speed](src/main/java/ac27/checks/movement/speed/README.md), [NoFall](src/main/java/ac27/checks/movement/nofall/README.md), [Velocity](src/main/java/ac27/checks/movement/velocity/README.md), [Fly (demo)](src/main/java/ac27/examples/fly/README.md) |
+| Combat | [Reach](src/main/java/ac27/checks/combat/reach/README.md), [No Swing](src/main/java/ac27/checks/combat/noswing/README.md), [Click Rate](src/main/java/ac27/checks/combat/clickrate/README.md), [Click Variance](src/main/java/ac27/checks/combat/clickvariance/README.md) |
+| Blocks | [FastBreak](src/main/java/ac27/checks/world/fastbreak/README.md), [FastPlace](src/main/java/ac27/checks/world/fastplace/README.md) |
+| Protocol | [Timer](src/main/java/ac27/checks/protocol/timer/README.md), [Bad Packets](src/main/java/ac27/checks/protocol/badpackets/README.md) |
+
+Each link shows how the check works and what it misses.
+
+## For server owners
+
+| Command | What it does |
+|---|---|
+| `/27ac flags <player>` | Shows a player's flags since they joined |
+| `/27ac reload` | Applies changes in `plugins/27AC/config.yml`, where every check can be adjusted or turned off |
+| `/27ac record start` and `stop` | [Records yourself](docs/RECORDING.md), to use as a test |
+
+Operators can use the commands (`27ac.admin`) and see alerts (`27ac.alerts`).
 
 ## Versions
 

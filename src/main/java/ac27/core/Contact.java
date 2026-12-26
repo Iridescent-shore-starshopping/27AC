@@ -18,6 +18,8 @@ public enum Contact {
     STICKY,
     /** A solid block right beside the body. */
     WALL,
+    /** A solid block at most half a block above the head. */
+    CEILING,
     /** The body is inside a solid block. */
     INSIDE_BLOCK,
     /** The chunk isn't loaded, so nothing else is known. */
