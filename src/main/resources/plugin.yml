@@ -2,7 +2,7 @@ name: 27AC
 version: '${version}'
 main: ac27.core.AntiCheatPlugin
 api-version: '${minecraftVersion}'
-description: Community-built anticheat. Every check is written by a contributor.
+description: Open-source anticheat for Paper servers. Alerts staff and never punishes players.
 depend: [packetevents]
 commands:
   27ac:

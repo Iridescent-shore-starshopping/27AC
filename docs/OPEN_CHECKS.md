@@ -1,72 +1,66 @@
-# Open checks
+# New checks
 
-These 26 checks have no author yet. Write one, and your name goes on it. New here? Read [CONTRIBUTING.md](../CONTRIBUTING.md) first.
+These 26 checks are planned and not written yet. **Testing and fixing the [existing checks](../README.md#status-of-each-check) comes first**, because a false flag is worse than a missing check.
 
-**One new check per GitHub account**, so that more people get a turn. After yours is merged you can still fix bugs and improve any check.
+Scope depends on the data a check needs and on the risk of flagging honest players. Each name links to its full spec.
 
 ## Movement
 
-| Check | Level | Catches a player who… | Start with |
-|---|---|---|---|
-| `jesus` | easy | walks on water or lava | `LIQUID_BELOW` without `LIQUID` or `GROUND` |
-| `step` | easy | climbs full blocks without jumping | `ticksAgo`, `movement().stepHeight()` |
-| `spider` | easy | climbs plain walls | `WALL` without `CLIMBABLE` |
-| `no-slow` | medium | keeps full speed while eating, blocking or drawing a bow | `movement().usingItem()` |
-| `elytra-fly` | hard | gains height or speed on an elytra without rockets | `movement().gliding()`; ignore `GLIDING` |
-| `blink` | hard | holds packets back, then appears somewhere else | `receivedAtMillis`, `pingMillis`; ignore `LAG` |
-| `phase` | medium | walks through solid blocks | `INSIDE_BLOCK`, `ticksAgo` |
+| Check | Detects a player who… | Scope | Data | False-positive risk |
+|---|---|---|---|---|
+| [`jesus`](specs/3-new-checks.md#check-jesus) | walks on water or lava | small to medium | partly available | medium |
+| [`step`](specs/3-new-checks.md#check-step) | climbs a full block without jumping | small to medium | available | low to medium |
+| [`spider`](specs/3-new-checks.md#check-spider) | climbs plain walls | small to medium | available | low to medium |
+| [`no-slow`](specs/3-new-checks.md#check-noslow) | keeps full speed while eating, blocking or drawing a bow | medium | available | medium to high |
+| [`elytra-fly`](specs/3-new-checks.md#check-elytrafly) | gains height or speed on an elytra without rockets | large | missing | high |
+| [`blink`](specs/3-new-checks.md#check-blink) | holds packets back, then appears somewhere else | large | partly available | very high |
+| [`phase`](specs/3-new-checks.md#check-phase) | walks through solid blocks | medium to large | partly available | high |
 
 ## Combat
 
-| Check | Level | Catches a player who… | Start with |
-|---|---|---|---|
-| `killaura-angle` | easy | hits things they aren't looking at | `Attack.angle` |
-| `killaura-multi-target` | easy | hits several targets almost at once | `Attack.targetId` |
-| `criticals` | medium | fakes tiny jumps to land critical hits | `Attack`, `ticksAgo` |
-| `auto-block` | medium | attacks and blocks at the same time | `Attack`, `movement().usingItem()` |
-| `autobow` | medium | shoots a bow faster than it can be drawn | `movement().usingItem()` |
-| `trigger-bot` | hard | hits the instant the crosshair touches a target | `Attack`, `yaw`, `pitch` |
-| `hit-through-walls` | waiting | hits through solid blocks | Needs core work first: line of sight at the time of the hit |
-| `auto-totem` | waiting | puts a new totem in their hand instantly | Needs core work first: item changes in the hands |
+| Check | Detects a player who… | Scope | Data | False-positive risk |
+|---|---|---|---|---|
+| [`killaura-angle`](specs/3-new-checks.md#check-killaura-angle) | hits things they aren't looking at | small to medium | available | medium |
+| [`killaura-multi-target`](specs/3-new-checks.md#check-killaura-multi-target) | hits several targets almost at once | small | available | low to medium |
+| [`criticals`](specs/3-new-checks.md#check-criticals) | fakes tiny jumps to land critical hits | medium to large | missing | medium |
+| [`auto-block`](specs/3-new-checks.md#check-autoblock) | attacks and blocks with a shield at the same time | medium | partly available | medium |
+| [`autobow`](specs/3-new-checks.md#check-autobow) | shoots a bow faster than it can be drawn | medium | missing | low to medium |
+| [`trigger-bot`](specs/3-new-checks.md#check-triggerbot) | hits at the very moment the crosshair touches a target | large | missing | very high |
+| [`hit-through-walls`](specs/3-new-checks.md#check-hit-through-walls) | hits a target through solid blocks | large | missing | high |
+| [`auto-totem`](specs/3-new-checks.md#check-autototem) | puts a new totem in their hand instantly after one is used | medium to large | missing | medium |
 
 ## Statistics
 
-| Check | Level | Catches a player who… | Start with |
-|---|---|---|---|
-| `click-distribution` | hard | clicks with artificial randomness | `Swing.leftClick` |
-| `aim-snap` | medium | turns to a target in one jump | `yaw`, `pitch`, `Attack` |
-| `aim-sensitivity` | hard | turns in steps that no mouse setting produces | `yaw`, `pitch` |
-| `aim-consistency` | hard | aims with an error that is too constant | `Attack.angle` |
-| `aim-acceleration` | hard | turns without speeding up or slowing down | `yaw`, `pitch` |
+| Check | Detects a player who… | Scope | Data | False-positive risk |
+|---|---|---|---|---|
+| [`click-distribution`](specs/3-new-checks.md#check-click-distribution) | uses an autoclicker with artificial randomness | large | partly available | very high |
+| [`aim-snap`](specs/3-new-checks.md#check-aim-snap) | turns to a target in one jump | medium | available | high |
+| [`aim-sensitivity`](specs/3-new-checks.md#check-aim-sensitivity) | turns in steps that no mouse setting produces | large | available | high |
+| [`aim-consistency`](specs/3-new-checks.md#check-aim-consistency) | aims with an error that is too constant | large | partly available | high |
+| [`aim-acceleration`](specs/3-new-checks.md#check-aim-acceleration) | turns without speeding up or slowing down | large | available | high |
 
-## Blocks and inventory
+## Blocks
 
-| Check | Level | Catches a player who… | Start with |
-|---|---|---|---|
-| `scaffold` | hard | bridges with impossible timing or aim | `BlockPlaced`, `pitch` |
-| `place-reach` | easy | places blocks from too far away | `BlockPlaced.distance` and `reach` |
-| `chest-stealer` | easy | empties a chest faster than a person can | `InventoryClick` |
-| `inventory-move` | easy | walks while clicking in an inventory | `InventoryClick`, `ticksAgo` |
+| Check | Detects a player who… | Scope | Data | False-positive risk |
+|---|---|---|---|---|
+| [`scaffold`](specs/3-new-checks.md#check-scaffold) | bridges with impossible timing or aim | large | partly available | high |
+| [`place-reach`](specs/3-new-checks.md#check-place-reach) | places blocks from too far away | small | available | low |
+
+## Inventory
+
+| Check | Detects a player who… | Scope | Data | False-positive risk |
+|---|---|---|---|---|
+| [`chest-stealer`](specs/3-new-checks.md#check-cheststealer) | empties a chest faster than a person can | medium | partly available | medium to high |
+| [`inventory-move`](specs/3-new-checks.md#check-inventory-move) | walks while clicking in an inventory | medium | partly available | medium |
 
 ## Traps
 
-| Check | Level | Catches a player who… | Start with |
-|---|---|---|---|
-| `fake-player` | waiting | attacks an invisible player that only a cheat can see | Needs core work first: fake entities |
-| `fake-ore` | waiting | digs towards ore that isn't really there | Needs core work first: fake blocks |
+| Check | Detects a player who… | Scope | Data | False-positive risk |
+|---|---|---|---|---|
+| [`fake-player`](specs/3-new-checks.md#check-fake-player-trap) | attacks an invisible player that only a cheat can see | large | missing | medium |
+| [`fake-ore`](specs/3-new-checks.md#check-fake-ore-trap) | digs towards ore that isn't really there | large | missing | high |
 
-**Waiting** means that 27AC doesn't collect the needed data yet. Please pick another one for now.
-
-## Improve an existing check
-
-These 11 starters are simple first versions. Each README lists known issues, and every one of them is a good pull request.
-
-| Area | Starters |
-|---|---|
-| Movement | [Speed](../src/main/java/ac27/checks/movement/speed/README.md), [NoFall](../src/main/java/ac27/checks/movement/nofall/README.md), [Velocity](../src/main/java/ac27/checks/movement/velocity/README.md) |
-| Combat | [Reach](../src/main/java/ac27/checks/combat/reach/README.md), [No Swing](../src/main/java/ac27/checks/combat/noswing/README.md), [Click Rate](../src/main/java/ac27/checks/combat/clickrate/README.md), [Click Variance](../src/main/java/ac27/checks/combat/clickvariance/README.md) |
-| Blocks | [FastBreak](../src/main/java/ac27/checks/world/fastbreak/README.md), [FastPlace](../src/main/java/ac27/checks/world/fastplace/README.md) |
-| Protocol | [Timer](../src/main/java/ac27/checks/protocol/timer/README.md), [Bad Packets](../src/main/java/ac27/checks/protocol/badpackets/README.md) |
+**Missing** or **partly available** data means that the core has to change first. Report what is missing in the issue before you start.
 
 ## What a check can use
 

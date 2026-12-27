@@ -1,0 +1,44 @@
+name: Check spec
+description: Propose a new check, or a change to an existing one
+title: "Check: "
+body:
+  - type: textarea
+    id: detects
+    attributes:
+      label: Detects
+      description: What does the cheating player do?
+    validations:
+      required: true
+  - type: textarea
+    id: signal
+    attributes:
+      label: Current approach or signal
+      description: What does the check look at now, or what should it look at?
+    validations:
+      required: true
+  - type: textarea
+    id: honest
+    attributes:
+      label: Must not flag
+      description: Which honest situations look similar?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Which tests prove that it works? Was it tried in-game?
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Known limits
+      description: What will it still miss?
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: How big is it, which data does it need, and how easily could it flag honest players? See docs/OPEN_CHECKS.md.
+    validations:
+      required: true

@@ -1,0 +1,30 @@
+name: In-game test
+description: You played with 27AC, and want to report what it flagged or that it flagged nothing
+title: "In-game test: "
+body:
+  - type: textarea
+    id: played
+    attributes:
+      label: What did you do?
+      description: For example, 10 minutes of sprinting, swimming and fighting. "docs/specs/1-test-in-game.md" lists what to try.
+    validations:
+      required: true
+  - type: textarea
+    id: flags
+    attributes:
+      label: What was flagged?
+      description: Copy the output of /27ac flags, without player names. "Nothing" is a useful result.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: Minecraft client and mods, server version, other plugins, and your usual ping.
+    validations:
+      required: true
+  - type: textarea
+    id: recording
+    attributes:
+      label: Recording
+      description: Attach one if you can. See docs/RECORDING.md.

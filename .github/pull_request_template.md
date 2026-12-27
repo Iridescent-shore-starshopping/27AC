@@ -1,13 +1,24 @@
-## What does it catch, or fix?
+## What does this change, and why?
 
 
 
-## Checklist
+## What could it flag by mistake?
+
+
+
+## What I tested
 
 - [ ] `./gradlew build` passes
-- [ ] A test with an honest player who isn't flagged
-- [ ] A test with a cheater who is flagged
-- [ ] The README in the check's folder has a diagram and known issues
-- [ ] I wrote this myself or with an AI, I understand it, and it isn't copied from another anticheat
+- [ ] Tried in-game with a normal client: yes / no / doesn't apply
 
-A short clip or screenshot of the alert is welcome, but not required.
+What I couldn't verify:
+
+## If it changes a check
+
+- [ ] A test with a cheater who is flagged
+- [ ] Tests with honest players who aren't flagged
+- [ ] The check's README says what it detects, how, and its known issues
+
+## Always
+
+- [ ] I understand this change, and it isn't copied from another anticheat
