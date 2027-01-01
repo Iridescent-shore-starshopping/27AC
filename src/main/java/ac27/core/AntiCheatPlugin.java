@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -67,6 +68,7 @@ public final class AntiCheatPlugin extends JavaPlugin implements Listener {
         packetListener = packetEvents.getEventManager().registerListener(new PacketTranslator(inboxes::get));
         getServer().getPluginManager().registerEvents(this, this);
         Objects.requireNonNull(getCommand("27ac")).setExecutor(new AntiCheatCommand(this));
+        Objects.requireNonNull(getCommand("report")).setExecutor(new ReportCommand(this));
         getServer().getOnlinePlayers().forEach(this::track);
         getServer().getScheduler().runTaskTimer(this, this::runChecks, 1, 1);
         getLogger().info("27AC " + getPluginMeta().getVersion()
@@ -252,6 +254,27 @@ public final class AntiCheatPlugin extends JavaPlugin implements Listener {
         var tracked = players.get(player.getUniqueId());
         var lines = tracked == null ? List.<String>of() : tracked.flags().describe(System.nanoTime() / 1_000_000);
         return lines.isEmpty() ? List.of(player.getName() + " has no flags since joining.") : lines;
+    }
+
+    /**
+     * Tells staff about a manual report. The target player is not told, so the reporter stays
+     * anonymous to them.
+     */
+    void reportPlayer(CommandSender reporter, Player target, String reason) {
+        var message = Component.text()
+                .append(Component.text("[27AC] ", NamedTextColor.RED))
+                .append(Component.text(reporter.getName(), NamedTextColor.WHITE))
+                .append(Component.text(" reported ", NamedTextColor.GRAY))
+                .append(Component.text(target.getName(), NamedTextColor.YELLOW))
+                .append(Component.text(": " + reason, NamedTextColor.GRAY))
+                .build();
+        getLogger().info("Report by " + reporter.getName() + " against " + target.getName() + ": " + reason);
+        getServer().getConsoleSender().sendMessage(message);
+        for (Player staff : getServer().getOnlinePlayers()) {
+            if (staff.hasPermission(ALERT_PERMISSION)) {
+                staff.sendMessage(message);
+            }
+        }
     }
 
     private void logCrash(Player player, CheckType check, RuntimeException error) {

@@ -13,10 +13,19 @@ commands:
       /27ac record stop
       /27ac reload
     permission: 27ac.admin
+  report:
+    description: Report a player to the staff.
+    usage: |
+      /report <player> <reason>
+    permission: 27ac.report
+    permission-message: You cannot use /report.
 permissions:
   27ac.admin:
     description: Use /27ac.
     default: op
   27ac.alerts:
-    description: See cheat alerts in chat.
+    description: See cheat alerts and reports in chat.
     default: op
+  27ac.report:
+    description: Use /report.
+    default: true
